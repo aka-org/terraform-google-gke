@@ -19,7 +19,7 @@ Both modes share the same shape, so a workload with explicit resource requests a
 ```hcl
 module "gke" {
   source  = "aka-org/gke/google"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   project_id = "my-project"
   name       = "main"
@@ -63,8 +63,10 @@ Connect through the DNS endpoint with `gcloud container clusters get-credentials
 | dns\_endpoint\_external | If true, the control plane's DNS endpoint accepts requests from outside Google Cloud: access is then decided by IAM (container.clusters.connect) instead of by source address, which suits CI runners without fixed addresses | `bool` | `false` | no |
 | labels | Labels to add to the cluster | `map(string)` | `{}` | no |
 | maintenance\_start\_time | Start of the daily four-hour window GKE may run upgrades in, HH:MM in UTC | `string` | `"03:00"` | no |
+| managed\_prometheus | Whether Google Cloud Managed Service for Prometheus collects the packages in monitoring\_components (billed by sample). False turns the collection off; the free kubernetes.io system metrics stay. Null keeps GKE's default (on) | `bool` | `null` | no |
 | master\_authorized\_networks | Address ranges allowed to reach the control plane's public IP endpoint. Empty (the default) admits none: the endpoint then answers only inside the VPC, and outside access goes through the DNS endpoint (dns\_endpoint\_external) | <pre>list(object({<br/>    cidr_block   = string<br/>    display_name = optional(string)<br/>  }))</pre> | `[]` | no |
 | mode | autopilot (Google runs the nodes; pods are billed by their requests) or standard (node pools from node\_pools). A cluster can't be converted: changing this replaces it | `string` | `"autopilot"` | no |
+| monitoring\_components | The GKE metric packages sent to Cloud Monitoring, for example ["SYSTEM\_COMPONENTS"] (SYSTEM\_COMPONENTS is required; the others add per-package Prometheus-format metrics, which are billed by sample: CADVISOR, KUBELET, DEPLOYMENT, POD and so on). Null keeps GKE's defaults | `list(string)` | `null` | no |
 | node\_pools | Node pools of a standard cluster (ignored in autopilot mode, where Google provisions nodes) | <pre>list(object({<br/>    name         = string<br/>    machine_type = string<br/>    # Spot VMs cost less and can be reclaimed by Google at any time.<br/>    spot = optional(bool, false)<br/>    # Autoscaling bounds, per zone the pool runs in.<br/>    min_count = optional(number, 1)<br/>    max_count = optional(number, 1)<br/>    # Zones of a regional cluster the pool runs in; unset uses the<br/>    # cluster's own.<br/>    node_locations = optional(list(string))<br/>    disk_size_gb   = optional(number, 50)<br/>    disk_type      = optional(string, "pd-balanced")<br/>    labels         = optional(map(string), {})<br/>    # Keeps pods off the pool unless they tolerate the taint.<br/>    taints = optional(list(object({<br/>      key    = string<br/>      value  = string<br/>      effect = string<br/>    })), [])<br/>  }))</pre> | `[]` | no |
 | node\_service\_account\_id | The id of the service account the nodes run as, created by this module (the default Compute Engine service account is never used) | `string` | `"gke-nodes"` | no |
 | node\_service\_account\_roles | Project roles granted to the nodes' service account: what a node needs to send logs and metrics, and to pull images from the project's Artifact Registry. Pods get their own access through Workload Identity, not through this account | `list(string)` | <pre>[<br/>  "roles/container.defaultNodeServiceAccount",<br/>  "roles/artifactregistry.reader"<br/>]</pre> | no |

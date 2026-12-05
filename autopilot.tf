@@ -44,6 +44,22 @@ resource "google_container_cluster" "autopilot" {
     }
   }
 
+  # What the cluster reports to Cloud Monitoring. Left unset, GKE's defaults
+  # stand (every package, and managed Prometheus collecting them).
+  dynamic "monitoring_config" {
+    for_each = var.monitoring_components == null && var.managed_prometheus == null ? [] : [1]
+    content {
+      enable_components = var.monitoring_components
+
+      dynamic "managed_prometheus" {
+        for_each = var.managed_prometheus == null ? [] : [1]
+        content {
+          enabled = var.managed_prometheus
+        }
+      }
+    }
+  }
+
   release_channel {
     channel = var.release_channel
   }

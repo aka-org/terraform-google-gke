@@ -229,3 +229,36 @@ run "node_pool_bounds_are_validated" {
 
   expect_failures = [var.node_pools]
 }
+
+run "monitoring_is_left_to_gke_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(google_container_cluster.autopilot[0].monitoring_config) == 0
+    error_message = "Without the variables no monitoring_config block is set."
+  }
+}
+
+run "monitoring_can_be_cut_to_system_components" {
+  command = plan
+
+  variables {
+    monitoring_components = ["SYSTEM_COMPONENTS"]
+    managed_prometheus    = false
+  }
+
+  assert {
+    condition     = google_container_cluster.autopilot[0].monitoring_config[0].managed_prometheus[0].enabled == false
+    error_message = "managed_prometheus = false is set on the cluster."
+  }
+}
+
+run "monitoring_components_need_system_components" {
+  command = plan
+
+  variables {
+    monitoring_components = ["CADVISOR"]
+  }
+
+  expect_failures = [var.monitoring_components]
+}
