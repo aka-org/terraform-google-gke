@@ -76,6 +76,23 @@ variable "release_channel" {
   }
 }
 
+variable "monitoring_components" {
+  description = "The GKE metric packages sent to Cloud Monitoring, for example [\"SYSTEM_COMPONENTS\"] (SYSTEM_COMPONENTS is required; the others add per-package Prometheus-format metrics, which are billed by sample: CADVISOR, KUBELET, DEPLOYMENT, POD and so on). Null keeps GKE's defaults"
+  type        = list(string)
+  default     = null
+
+  validation {
+    condition     = var.monitoring_components == null ? true : contains(var.monitoring_components, "SYSTEM_COMPONENTS")
+    error_message = "monitoring_components must include SYSTEM_COMPONENTS."
+  }
+}
+
+variable "managed_prometheus" {
+  description = "Whether Google Cloud Managed Service for Prometheus collects the packages in monitoring_components (billed by sample). False turns the collection off; the free kubernetes.io system metrics stay. Null keeps GKE's default (on)"
+  type        = bool
+  default     = null
+}
+
 variable "maintenance_start_time" {
   description = "Start of the daily four-hour window GKE may run upgrades in, HH:MM in UTC"
   type        = string
